@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Weather App</title>
+  <style>
+    /* CSS Styles (from style.css) */
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      color: #333;
+    }
+
+    .weather-container {
+      background-color: navajowhite;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+      width: 90%;
+      max-width: 450px;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+h1 {
+      color: #2c3e50;
+      margin-bottom: 25px;
+      font-size: 1.8em;
+    }
+
+    .location-section,
+    .search-section {
+      margin-bottom: 20px;
+    }
+
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1em;
+      transition: background-color 0.3s ease;
+width: 100%;
+      box-sizing: border-box;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    #cityInput {
+      width: calc(100% - 22px);
+      padding: 10px;
+      margin-right: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 1em;
+      box-sizing: border-box;
+    }
+
+.search-section button {
+  margin-top: 10px;
+}
+
+    .weather-result {
+      margin-top: 25px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+
+    .weather-result p {
+      margin: 8px 0;
+      font-size: 1.1em;
+      color: #555;
+    }
+
+    #cityNameDisplay {
+      font-size: 1.5em;
+      font-weight: bold;
+      color: #2c3e50;
+      margin-bottom: 10px;
+    }
+    .weather-icon {
+      width: 100px;
+      height: 100px;
+      margin: 10px 0;
+    }
+
+    .extra-info {
+      margin-top: 15px;
+      font-size: 1em;
+      color: #666;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .extra-info span {
+      background: #f7faff;
+      border-radius: 6px;
+      padding: 6px 12px;
+      flex: 1 1 0;
+      text-align: center;
+      box-shadow: 0 10px 50px rgba(0,0,0,0.03);
+    }
+    .error-message {
+      color: #e74c3c;
+      margin-top: 20px;
+      font-weight: bold; 
+    }
+  </style>
+</head>
+<body>
+
+  <div class="weather-container">
+    <h1>Weather Information</h1>
+
+    <div class="location-section">
+      <button id="getLocationBtn">Get My Current Weather</button>
+    </div>
+<div class="search-section">
+      <input type="text" id="cityInput" placeholder="Enter city name...">
+      <button id="searchBtn">Search Weather</button>
+    </div>
+
+    <div id="weatherResult" class="weather-result">
+      <p 
+      id="cityNameDisplay"></p>
+      <p id="temperature"></p>
+      <p id="description"></p>
+      <p id="humidity"></p>
+      <p id="windSpeed"></p>
+    </div>
+
+    <p id="errorMessage" class="error-message"></p>
+  </div>
+
+  <script>
+    // JavaScript (from script.js)
+    const API_KEY ='4d168ac3175b4edf661bbe94058c38a8'; // <--- REPLACE THIS WITH YOUR ACTUAL OPENWEATHERMAP API KEY '4d168ac3175b4edf661bbe94058c38a8'
+    const getLocationBtn = document.getElementById('getLocationBtn');
+    const searchBtn = document.getElementById('searchBtn');
+    const cityInput = document.getElementById('cityInput');
+    const weatherResult = document.getElementById('weatherResult');
+    const cityNameDisplay = document.getElementById('cityNameDisplay');
+    const temperatureDisplay = document.getElementById('temperature');
+    const descriptionDisplay = document.getElementById('description');
+    const humidityDisplay = document.getElementById('humidity');
+    const windSpeedDisplay = document.getElementById('windSpeed');
+    const errorMessageDisplay = document.getElementById('errorMessage');
+
+// Function to display weather data
+function baseDisplayWeather(data) {
+  if (data.cod && data.cod !== 200) {
+    errorMessageDisplay.textContent = `Error: ${data.message}`;
+    clearWeatherData();
+    return;
+  }
+
+  errorMessageDisplay.textContent = ''; // Clear previous errors
+  cityNameDisplay.textContent = `${data.name}, ${data.sys.country}`;
+  temperatureDisplay.textContent = `Temperature: ${data.main.temp}°C`; // Using Celsius
+  descriptionDisplay.textContent = `Description: ${data.weather[0].description}`;
+  humidityDisplay.textContent = `Humidity: ${data.main.humidity}%`;
+  windSpeedDisplay.textContent = `Wind Speed: ${data.wind.speed} m/s`;
+}
+
+    // Function to clear weather data display
+    function clearWeatherData() {
+        cityNameDisplay.textContent = '';
+        temperatureDisplay.textContent = '';
+        descriptionDisplay.textContent = '';
+        humidityDisplay.textContent = '';
+        windSpeedDisplay.textContent = '';
+    }
+
+    // Function to fetch weather by coordinates
+async function fetchWeatherByCoords(lat, lon) {
+  const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
+  try {
+    const response = await fetch(url);
+    const data = await response.json();
+    displayWeather(data);
+  } catch (error) {
+    errorMessageDisplay.textContent = 'Could not retrieve weather data for your location.';
+    console.error('Error fetching weather by coords:', error);
+  }
+}
+
+    // Function to fetch weather by city name
+    async function fetchWeatherByCity(city) {
+      const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`;
+      try {
+        const response = await fetch(url);
+        const data = await response.json();
+        displayWeather(data);
+      } catch (error) {
+        errorMessageDisplay.textContent = 'Could not retrieve weather data for the specified city. Please check the city name.';
+        console.error('Error fetching weather by city:', error);
+      }
+    }
+    // Enable searching by pressing Enter in the input field
+    cityInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+      const city = cityInput.value.trim();
+      if (city) {
+        fetchWeatherByCity(city);
+      } else {
+        errorMessageDisplay.textContent = 'Please enter a city name.';
+      }
+      }
+    });
+
+    function animateWeatherContainer() {
+      const container = document.querySelector('.weather-container');
+      container.style.transition = 'transform 0.5s cubic-bezier(.68,-0.55,.27,1.55), box-shadow 0.5s';
+      container.style.transform = 'scale(1.05)';
+      container.style.boxShadow = '0 16px 32px rgba(0, 123, 255, 0.15)';
+      setTimeout(() => {
+        container.style.transform = 'scale(1)';
+        container.style.boxShadow = '0 8px 16px rgba(0, 0, 0, 0.1)';
+      }, 500);
+    }
+
+    function fadeInWeatherResult() {
+      weatherResult.style.opacity = 0;
+      weatherResult.style.transition = 'opacity 0.7s';
+      setTimeout(() => {
+      weatherResult.style.opacity = 1;
+      }, 50);
+    }
+
+    // Enhanced displayWeather to trigger animation
+    function displayWeather(data) {
+      baseDisplayWeather(data);
+      animateWeatherContainer();
+      fadeInWeatherResult();
+    }
+
+    // Initial fade-in for weather container
+    document.addEventListener('DOMContentLoaded', () => {
+      const container = document.querySelector('.weather-container');
+      container.style.opacity = 0;
+      container.style.transition = 'opacity 1s';
+      setTimeout(() => {
+      container.style.opacity = 1;
+      }, 100);
+    });
+    // Event listener for "Get My Current Weather" button
+    getLocationBtn.addEventListener('click', () => {
+      if (navigator.geolocation) {
+        errorMessageDisplay.textContent = 'Getting your location...';
+        clearWeatherData();
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            fetchWeatherByCoords(lat, lon);
+          },
+          (error) => {
+            errorMessageDisplay.textContent = 'Geolocation denied or unavailable. Please enable location services.';
+            console.error('Geolocation error:', error);
+          }
+        );
+      } else {
+        errorMessageDisplay.textContent = 'Geolocation is not supported by your browser.';
+      }
+});
+
+    // Event listener for "Search Weather" button
+    searchBtn.addEventListener('click', () => {
+      const city = cityInput.value.trim();
+      if (city) {
+        fetchWeatherByCity(city);
+      } else {
+        errorMessageDisplay.textContent = 'Please enter a city name.';
+      }
+    });
+// Optional: You could also uncomment the getLocationBtn.click() to get current location on load
+    // fetchWeatherByCity('Lagos'); // Example: Fetch weather for Lagos on load
+  </script>
+</body>
+</html>
